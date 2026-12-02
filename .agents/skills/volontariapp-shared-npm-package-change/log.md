@@ -1,5 +1,9 @@
 # Historique
 
+## 2026-12-02
+
+- **Vérification** - README des packages alignés sur le code (npm-packages #328) : écarts README/code retirés (claude-code/agent)
+
 ## 2026-11-08
 
 - **Vérification** - session du 2026-11-08 soir : GetSearchExclusions en un appel, rampe events-list-app, plafond 200 req/s sur 14 vCPU, label docker-and-e2e, conflit de sync proto (claude-code/agent)

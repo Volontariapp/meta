@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: Catalogue des packages @volontariapp
-description: "Rôle, version, API réellement exportée de chaque package de npm-packages, et écarts connus entre README et code."
+description: "Rôle, version, API réellement exportée de chaque package de npm-packages, et état des README."
 tags: [npm-packages, catalogue, doc-drift]
 status: stable
 generated:
@@ -50,23 +50,15 @@ Versions relevées le 2026-11-01 dans `packages/*/package.json`[^packages]. Pour
 | `domain-event` | 3.13.1 | Domaine Event, géocodage, triggers CDC | `EventService`, `PostgresEventRepository`, `GeocodingService`, `EVENTS_TRIGGER` |
 | `domain-post` | 3.9.7 | Domaine Post et Comment | `PostService`, `CommentService`, `PostgresPostRepository` (outbox intégré) |
 | `domain-social` | 0.16.0 | Graphe Neo4j | services (dont `ParticipationService.isEventCreator(user, event)`) et `Neo4j*Repository`, value objects d'id |
-| `domain-storage` | 0.12.14 | Enums, value objects, politiques, helpers d'URL et d'object key, modèles et repositories typeorm | `FileStatus`, `EntityType`, `FileId`, `MimeType`, `buildPublicFileUrl` ; sous-chemins `./helpers` et `./enums` sans typeorm, la racine charge les modèles et ne se charge pas dans la gateway ; pas de README |
+| `domain-storage` | 0.12.14 | Enums, value objects, politiques, helpers d'URL et d'object key, modèles et repositories typeorm | `FileStatus`, `EntityType`, `FileId`, `MimeType`, `buildPublicFileUrl` ; sous-chemins `./helpers` et `./enums` sans typeorm, la racine charge les modèles et ne se charge pas dans la gateway |
 | `domain-ranking` | 0.2.6 | Domaine Ranking (`ms-ranking`, `worker-ranking`, `post-processor-ranking`) : modèles `ranking_*`, repositories, services et politiques de score purs, port `RankingScorer` (Jev) | `RankingRequestService`, `RankingScorer`, `NoopRankingScorer`, `registerRankingMappings()` (appelé à l'import de la racine, comme `domain-post`) ; README du package pour le détail |
 | `storage-pipeline` | 0.3.18 | Pipeline de fichiers : client S3, signature de POST, magic bytes, scanner clamd, ré-encodage d'images | `config/`, `s3/`, `validation/`, `scanner/`, `processing/`, `pipeline/` (exports de `src/index.ts`) |
 
-# Écarts README / code
+# README des packages
 
-Les README de packages sont en partie génériques. Le code et ce catalogue font foi[^npm-claude].
+Depuis la PR npm-packages #328 (2026-12-02), chaque package a un README en anglais aligné sur le code de `main` : les anciens écarts (API inexistantes, exemples génériques des `domain-*`) sont corrigés. Le README publié sur npm reste l'ancien jusqu'à la prochaine release de chaque package : lire celui de `npm-packages/packages/<package>/README.md` sur `main`. Le code fait foi en cas de doute[^npm-claude].
 
-| README | Affirme | Réalité |
-| :--- | :--- | :--- |
-| `workers` | `BaseJobHandler`, `processJob(payload)` | `BaseWorker<K>` + handlers `IJobHandler` déclarés dans chaque worker |
-| `outbox` | Table `event_outbox`, `writer.write({ queueName, jobName })` | Tables `jobs_outbox` et `event_queue` ; les services créent leurs lignes avec `JobsOutboxEntity.createJob` / `EventQueueEntity.createEvent` |
-| `messaging` | Les événements viennent de triggers CDC | Majoritairement `createEvent` dans les repositories ; triggers pour `domain-event` (CDC) et `user.created` |
-| `auth` | Agnostique, aucune dépendance NestJS, `JwtVerifier` | Guards, module, interceptor NestJS ; `JwtService` |
-| `errors` | `DomainError` / `InfrastructureError` | `BaseError` / `BaseApiError` et une classe par statut HTTP |
-| `domain-*` | Exemples génériques (`PaymentService`, `FriendshipRelation`, `PostContent`) | Voir les `CLAUDE.md` de `ms-*` pour les vrais agrégats et invariants |
-| Fichiers `ARCHITECTURE.md` des `ms-*` | RabbitMQ, Kafka, table `outbox_events` | Redis Streams et BullMQ, table `event_queue` |
+Écart encore connu hors npm-packages : les `ARCHITECTURE.md` des `ms-*` citent RabbitMQ, Kafka ou une table `outbox_events` ; la réalité est Redis Streams et BullMQ, tables `event_queue` et `jobs_outbox`.
 
 [^packages]: Sources des packages (src/index.ts de chacun)
 [^npm-claude]: npm-packages/package.json (workspaces, scripts)

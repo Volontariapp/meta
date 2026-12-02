@@ -36,9 +36,6 @@ sources:
     title: Pipeline réutilisable npm-packages (ci-tools)
 verified:
   - by: claude-code/agent
-    at: "2026-11-02T11:07:22Z"
-    digest: a449048c4609013e
-  - by: claude-code/agent
     at: "2026-11-04T21:25:07Z"
     digest: 84e8022a76347fbe
   - by: claude-code/agent
@@ -49,6 +46,9 @@ verified:
     digest: 94f91136a88eb724
   - by: claude-code/agent
     at: "2026-11-08T22:50:47Z"
+    digest: 94f91136a88eb724
+  - by: claude-code/agent
+    at: "2026-12-02T11:07:19Z"
     digest: 94f91136a88eb724
 ---
 
@@ -138,7 +138,7 @@ Conséquences pratiques :
 
 ## 2 ter. Avant d'écrire du code avec un package
 
-Les README de plusieurs packages décrivent des API qui n'existent pas (`BaseJobHandler`, `JwtVerifier`, table `event_outbox`). La table des API réelles et des écarts est dans [Catalogue des packages](/volontariapp-shared-npm-package-change/references/package-catalogue.md). En cas de doute : `smart_search({ query, scope: "npm-packages/packages/<package>" })`.
+Les README des packages sont alignés sur le code de `main` depuis la PR npm-packages #328 ; ceux publiés sur npm ne le sont qu'à partir de la prochaine release de chaque package. Rôle, version et API réelle de chaque package : [Catalogue des packages](/volontariapp-shared-npm-package-change/references/package-catalogue.md). En cas de doute : `smart_search({ query, scope: "npm-packages/packages/<package>" })`.
 
 ## 2 quater. Pièges de développement local dans le monorepo
 
