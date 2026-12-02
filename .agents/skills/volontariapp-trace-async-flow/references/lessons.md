@@ -14,9 +14,18 @@ sources:
   - id: src-7e76d015
     resource: .agents/skills/volontariapp-trace-async-flow/SKILL.md
     title: .agents/skills/volontariapp-trace-async-flow/SKILL.md
+  - id: src-7c840cf2
+    resource: handoffs/job-outbox-status-and-security.md
+    title: handoffs/job-outbox-status-and-security.md
 ---
 
 # Leçons
+
+## 2026-12-02 - Les tests d'integration masquent un mapping manquant
+
+- **Type :** pitfall
+- **Leçon :** Les specs du package outbox appelaient databaseMapper.registerBidirectional dans beforeAll : un repository qui n'enregistre pas son propre mapping passe tous les tests et casse en prod chez un consommateur qui ne charge aucun domain-* le faisant (bug D, runners user et social). Pour un repository partage, tester qu'un simple import suffit a mapper.[^src-7c840cf2]
+- **Consigné par :** claude-code/agent
 
 ## 2026-11-08 - L'historique des lignes terminees dure un jour
 
@@ -32,3 +41,4 @@ sources:
 
 [^src-6dd92801]: post-processors-runner/post-processor-user/src/post-processors/options/event-creation-successfull-badge-options.ts
 [^src-7e76d015]: .agents/skills/volontariapp-trace-async-flow/SKILL.md
+[^src-7c840cf2]: handoffs/job-outbox-status-and-security.md
