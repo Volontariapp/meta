@@ -61,7 +61,7 @@ Verifier avant que le worker du domaine leve bien une erreur sur un type inconnu
 6. Non fait : suppression du worktree refusee par le classifieur. Il ne contient qu'un `install-state.gz` modifie ; commande pour le Lead Dev ci-dessous.
 
 ```bash
-git -C post-processors-runner worktree remove --force .worktrees/pp-job-stream-prefix && git -C post-processors-runner branch -D fix/job-status-stream-prefix
+git -C post-processors-runner worktree remove --force ../.worktrees/pp-job-stream-prefix && git -C post-processors-runner branch -D fix/job-status-stream-prefix
 ```
 
 ## 5. Suivis non commences
