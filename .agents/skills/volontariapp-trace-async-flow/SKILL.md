@@ -71,8 +71,9 @@ JOB (1:1)
 ms-<d> ── jobs_outbox (PENDING) ── outbox-<d> : PROCESSING puis push BullMQ, COMPLETED
        ── worker-<d> : job_audit PROCESSING puis COMPLETED | FAILED
        ── trigger notify_job_audit_status_change : event_queue type <d>:job:outbox:success | failure
-       ── outbox-<d> : push Redis Stream <d>:job:outbox:success | failure
-       ── JobOutboxSuccessPostProcessor : DELETE jobs_outbox  (failure : bug P4, voir section 4)
+       ── outbox-<d> : push Redis Stream stream:<d>:job:outbox:success | failure
+       ── JobOutboxSuccessPostProcessor : DELETE jobs_outbox
+          JobOutboxFailedPostProcessor : jobs_outbox FAILED + retour ws  (bugs A et P4, section 4)
 
 ÉVÉNEMENT (1:N)
 domain-<d> repository (EventQueueEntity.createEvent, même transaction)
@@ -116,12 +117,12 @@ FROM event_queue WHERE type = '<type>' ORDER BY created_at DESC LIMIT 20;
 | `jobs_outbox` en `PENDING` qui vieillit | `outbox-<d>` arrêté ou ne voit pas la base |
 | `jobs_outbox` en `COMPLETED`, aucune ligne `job_audit` | Job dans BullMQ mais non consommé : `worker-<d>` arrêté, mauvaise queue (`target`) |
 | `job_audit` en `FAILED` | Erreur du handler : `error_message`, logs de `worker-<d>` |
-| `job_audit` en `COMPLETED`, `jobs_outbox` toujours présent | Le `DELETE` de `JobOutboxSuccessPostProcessor` n'a pas eu lieu : stream `<d>:job:outbox:success` ou post-processor commun |
+| `job_audit` en `COMPLETED`, `jobs_outbox` toujours présent | Le `DELETE` de `JobOutboxSuccessPostProcessor` n'a pas eu lieu : groupe du stream `stream:<d>:job:outbox:success` (bug A), ou post-processor commun |
 | `event_queue` en `COMPLETED`, aucun effet | Consommateur : groupe du stream, filtre `shouldProcess`, DLQ |
 
 `jobs_outbox` passe `COMPLETED` dès le push vers BullMQ[^dispatcher], pas après l'exécution : seul `job_audit` dit si le job a tourné.
 
-**Fenêtre d'historique : un jour.** Depuis `@volontariapp/database` 3.13.0 (déployé le 2026-11-08), `OutboxRunner` supprime les lignes `COMPLETED` de `event_queue`, `jobs_outbox` et `job_audit` plus vieilles qu'un jour (réglable par `OutboxRunnerConfig.purge`). Une requête sur un événement ou un job terminé plus ancien ne trouvera rien : « aucune ligne » veut alors dire « purgée », pas « jamais émis ». Les lignes `PENDING`, `PROCESSING` et `FAILED` sont conservées, donc une ligne coincée reste visible (en novembre 2026, 2 `PROCESSING` et 4 `FAILED` du 7 novembre 15:36 étaient toujours dans `event_queue` de `ms-ranking`, non investiguées). Avant cette purge, `ms-ranking` accumulait environ 248 000 lignes `COMPLETED` par table, y compris dans `jobs_outbox` alors que `JobOutboxSuccessPostProcessor` devrait les supprimer : la raison n'a pas été cherchée.
+**Fenêtre d'historique : un jour.** Depuis `@volontariapp/database` 3.13.0 (déployé le 2026-11-08), `OutboxRunner` supprime les lignes `COMPLETED` de `event_queue`, `jobs_outbox` et `job_audit` plus vieilles qu'un jour (réglable par `OutboxRunnerConfig.purge`). Une requête sur un événement ou un job terminé plus ancien ne trouvera rien : « aucune ligne » veut alors dire « purgée », pas « jamais émis ». Les lignes `PENDING`, `PROCESSING` et `FAILED` sont conservées, donc une ligne coincée reste visible (en novembre 2026, 2 `PROCESSING` et 4 `FAILED` du 7 novembre 15:36 étaient toujours dans `event_queue` de `ms-ranking`, non investiguées). Avant cette purge, `ms-ranking` accumulait environ 248 000 lignes `COMPLETED` par table, y compris dans `jobs_outbox` alors que `JobOutboxSuccessPostProcessor` devrait les supprimer : c'était le bug A (section 4), le runner ranking ne lisait pas le stream de succès.
 
 ## 4. Redis Streams et pièges connus
 
@@ -133,7 +134,9 @@ redis-cli XRANGE <stream>-dlq - + COUNT 20  # messages abandonnés après maxRet
 
 - **Noms des streams** : valeurs de l'enum `Streams` (`@volontariapp/shared`)[^streams], conventions mélangées (`user:created`, `post-created`, `event:successfully_created`, `ws:event-created-feedback`). Le README de `post-processors-runner` (`stream:ms-user`...) est faux.
 - **DLQ** : après `maxRetries` tentatives, le message part dans `<stream>-dlq` et il est acquitté[^retry]. Aucun rejeu automatique : un événement en DLQ est perdu pour son consommateur (problème P2)[^panne].
-- **Bug P4** : le trigger émet `<d>:job:outbox:failure` mais `JobOutboxFailedPostProcessor` n'accepte que `:job:outbox:failed`[^pp-failed]. Aucun feedback d'échec de job n'existe aujourd'hui : un job `FAILED` reste silencieux côté client.
+- **Préfixe `stream:`** : `EventQueuePusher` écrit dans `getEventStreamName(<target_services>)`, soit `stream:<nom>`. Un consommateur doit lire `getEventStreamName(Streams.X)`, jamais la valeur brute de l'enum ni une chaîne en dur.
+- **Bug A (chemin des statuts de job jamais branché pour user, post, storage, ranking)** : ces quatre runners de `post-processors-runner` lisaient `<d>:job:outbox:{success,failure}` sans le préfixe, donc ni le `DELETE` de succès ni le traitement d'échec n'avaient lieu (event et social étaient corrects). Constaté en prod le 2026-12-02 : `stream:ranking:job:outbox:success` plein (10 000 entrées, plafond du stream) sans aucun groupe, storage idem en plus petit. Corrigé par `post-processors-runner` #86. Avant son déploiement, les groupes `post-processor-<d>` (défaut de `default.config.json`, pas d'override en prod) ont été créés à `$` sur les 8 streams, pour ne pas rejouer le backlog périmé : `XINFO GROUPS` y montre `lag 0` à la création. Le groupe du domaine event s'appelle `EventJobOubtoxSuccess` (en dur dans ses options), pas `post-processor-event`.
+- **Bug P4 (échecs de job ignorés, tous domaines)** : deux causes cumulées dans `JobOutboxFailedPostProcessor`[^pp-failed]. (1) `shouldProcess` n'acceptait que `:job:outbox:failed` alors que le trigger émet `:job:outbox:failure` : `BatchPostProcessor` acquittait et jetait le message. (2) L'`UPDATE ... WHERE status = PENDING` ne trouvait rien : le dispatcher a déjà passé la ligne en `COMPLETED` au push. Correctif dans `@volontariapp/post-processors` (branche `fix/job-outbox-failure-stream` de `npm-packages`, 2026-12-02) : accepte `:failure`, garde `status IN (PENDING, COMPLETED)`. Tant qu'il n'est pas publié et que les runners ne l'ont pas, un job en échec reste silencieux côté client. Une fois en place, deux effets à connaître : `BaseWorker` écrit `job_audit` `FAILED` à **chaque** tentative BullMQ (3 par défaut), donc un retour d'échec peut partir pour la tentative 1 d'un job qui réussit ensuite ; et le reaper remet en `PENDING` une ligne `FAILED` (attempts sous `maxAttempts`, moins de 15 min), sans ré-exécution : le re-`add` BullMQ du même `jobId` est ignoré tant que le job échoué est gardé (`removeOnFail: false`).
 - **Saga** : un échec de création d'événement passe `saga_status` à `CANCEL` (post-processor-event) ; un post en échec reste `PENDING`, aucun consommateur ne le compense.
 
 ### Contexte de trace des lignes outbox (`traceparent`)
