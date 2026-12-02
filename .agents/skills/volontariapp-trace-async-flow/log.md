@@ -1,5 +1,9 @@
 # Historique
 
+## 2026-12-02
+
+- **Leçon** - Les tests d'integration masquent un mapping manquant (pitfall) (claude-code/agent)
+
 ## 2026-11-08
 
 - **Vérification** - index (status,created_at,id) et purge des tables d'outbox, piege transaction=false, script de propagation des migrations communes (claude-code/agent)
