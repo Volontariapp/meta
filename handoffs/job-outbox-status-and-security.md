@@ -51,12 +51,12 @@ Verifier avant que le worker du domaine leve bien une erreur sur un type inconnu
 5. Skill `volontariapp-trace-async-flow` : ajouter le bug C (section 4 de la skill) et passer A et B de "en cours" a "deploye".
 6. Worktree oublie d'une session precedente : `/Users/victoragahi/Developer/meta/.worktrees/pp-job-stream-prefix` (branche de #86, mergee) a supprimer.
 
-### Resultat de la reprise (2026-12-02, 20:20 UTC)
+### Resultat de la reprise (2026-12-02, 21:30 UTC)
 
-1. Test d'echec force : storage et post passent FAILED en moins de 10 s (C prouve). **Social et user echouent : bug D** (`No mapping registered from JobsOutboxModel to JobsOutboxEntity`, voir la skill). Correctif dans `npm-packages` #330 (`outbox` 0.11.3, `post-processors` 3.7.5) ; reste a monter les runners user et social, puis a rejouer le test sur eux. Toutes les lignes de test sont nettoyees (storage, post, social, user).
+1. Test d'echec force : storage et post passent FAILED en moins de 10 s (C prouve). **Social et user echouent : bug D** (`No mapping registered from JobsOutboxModel to JobsOutboxEntity`, voir la skill). Corrige par `npm-packages` #330 (`outbox` 0.11.3, `post-processors` 3.7.5) et `post-processors-runner` #90 (`sha-98c82ef`, deploye) : test refait, user et social passent FAILED en moins de 5 s. Toutes les lignes de test sont nettoyees (storage, post, social, user).
 2. Non prouvable par du trafic : aucun `job_audit` en 24 h hors tests. Le chemin succes n'utilise pas le mapping, donc D ne le touche pas.
 3. Hors tests, 0 `No metadata for` / `Failed to process JOB_OUTBOX` sur 4 h. Les erreurs D de social et user viennent des tests.
-4. Aucune cle `*job*outbox*-dlq`. Mais `stream:{social,user}:job:outbox:failure` gardent 3 messages `pending` chacun (bug E) : sans effet, les lignes sont supprimees ; ils partiront au prochain redemarrage des pods, par exemple au deploiement du correctif D.
+4. Aucune cle `*job*outbox*-dlq`. Mais `stream:{social,user}:job:outbox:failure` gardent 3 messages `pending` chacun (bug E) : sans effet, les lignes sont supprimees ; ils ont ete reclames et acquittes au redemarrage des pods par #90 : `pending 0` partout a 21:30.
 5. Fait (PR meta #68), avec D, E et le reaper.
 6. Fait : worktree et branche locale supprimes.
 
