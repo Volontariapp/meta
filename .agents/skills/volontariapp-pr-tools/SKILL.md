@@ -34,7 +34,7 @@ Quand il faut poser ou retirer le même label sur plusieurs PRs de plusieurs dé
 | Label | Effet | Qui le pose |
 | :--- | :--- | :--- |
 | `notify-discord` | Opt-in : une PR humaine verte et mergeable déclenche UN message Discord (`ci-tools/.github/workflows/pr-ready-notify.yml`). Les PRs Dependabot sont notifiées sans label. | Toi, avant la fin de la CI |
-| `docker-and-e2e` | Sans lui, le job `ci-docker` échoue exprès avec « The 'docker-and-e2e' label is missing. If you want the PR to be mergeable, add the tag to run the full CI » (journal lu sur ms-social#69 et api-gateway#115, après 5 min 10 s). Après avoir posé le label, relancer le job avec `gh run rerun <id> --failed`, sans commit. Présent aussi dans les runners, qui ne s'en servent pas. | Toi |
+| `docker-and-e2e` | Sans lui, le job `ci-docker` échoue exprès avec « The 'docker-and-e2e' label is missing. If you want the PR to be mergeable, add the tag to run the full CI » (journal lu sur ms-social#69 et api-gateway#115, après 5 min 10 s). Après avoir posé le label, relancer le job avec `gh run rerun <id> --failed`, sans commit. Dans les runners (`post-processors-runner`), le job `ci / E2E Label Gate` le lit : sans lui `ci / E2E` est SKIPPED (CI verte quand même), avec lui les images PR sont construites et les E2E tournent (vu sur post-processors-runner#86, 2026-12-02). Ne pas prendre une CI de runner verte pour une CI E2E. | Toi |
 | `discord-notified` | Marque « déjà notifiée » (dédup). | **Le workflow lui-même**, jamais à la main |
 
 ## Poser ou retirer des labels : `scripts/pr-label.sh`
@@ -69,6 +69,7 @@ Le commit vide est créé par l'API git-data (même arbre que la tête, un paren
 - `gh` 2.4 (celui de cette machine) n'a pas `gh label`, et `gh pr edit --add-label` échoue sur une dépréciation GraphQL (Projects classic) ; `-f "labels[]=x"` est rejeté (« not an array »). D'où l'API REST avec un corps JSON (`--input -`) dans les deux scripts.
 - Les scripts écrivent avec le jeton `gh` de l'utilisateur : il faut les droits d'écriture sur le dépôt. Sans eux, l'API renvoie 403/404 et le script le signale cible par cible.
 - Un push fait avec un jeton d'utilisateur démarre les workflows ; un push fait avec le `GITHUB_TOKEN` d'un workflow ne le fait pas.
+- Un `gh` récent ajoute un bloc `hint:` de plusieurs lignes après la sortie d'un `gh api` sur un endpoint de PR (et `gh pr view`). `pr-retrigger.sh` ne garde que la première ligne (le JSON de `--jq`) ; dans une commande à la main, filtrer avec `head -1` avant `jq`.
 - Les labels sont propres à chaque dépôt : `--create` les crée là où ils manquent (couleur `5865F2` par défaut).
 
 ## Références

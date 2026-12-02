@@ -65,6 +65,7 @@ for target in "${TARGETS[@]}"; do
        --jq '{state, merged, branch: .head.ref, sha: .head.sha, fork: (.head.repo.full_name != .base.repo.full_name)}' 2>&1)"; then
     echo "$label: cannot read the PR: $pr" >&2; failures=$((failures + 1)); continue
   fi
+  pr="${pr%%$'\n'*}" # recent gh appends a multi-line "hint:" after the JSON on PR endpoints
   state="$(jq -r .state <<<"$pr")"
   merged="$(jq -r .merged <<<"$pr")"
   branch="$(jq -r .branch <<<"$pr")"
