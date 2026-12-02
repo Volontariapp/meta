@@ -116,9 +116,7 @@ All repositories live in the **[Volontariapp](https://github.com/Volontariapp)**
 - [**proto-registry**](https://github.com/Volontariapp/proto-registry): single source of truth for the Protocol Buffers (gRPC) contracts.
 - [**deploy**](https://github.com/Volontariapp/deploy): GitOps source of truth for Kubernetes (K3s, ArgoCD).
 - [**ci-tools**](https://github.com/Volontariapp/ci-tools): reusable GitHub Actions workflows and the local docker-compose infrastructure.
-- [**changelog-checker**](https://github.com/Volontariapp/changelog-checker): automated version and changelog validation.
 - [**traffic-simulator**](https://github.com/Volontariapp/traffic-simulator): synthetic real-time traffic generator (simulated users, live events and posts across the 20 districts of Paris) and load ramp.
-- [**mcp-meta-indexer**](https://github.com/Volontariapp/mcp-meta-indexer): earlier Rust MCP server that indexed this workspace for AI agents. The workspace now uses `mesh-mcp` (see above), and `repos.json` does not clone it.
 
 ---
 
