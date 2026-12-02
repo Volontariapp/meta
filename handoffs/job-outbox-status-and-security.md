@@ -51,6 +51,19 @@ Verifier avant que le worker du domaine leve bien une erreur sur un type inconnu
 5. Skill `volontariapp-trace-async-flow` : ajouter le bug C (section 4 de la skill) et passer A et B de "en cours" a "deploye".
 6. Worktree oublie d'une session precedente : `/Users/victoragahi/Developer/meta/.worktrees/pp-job-stream-prefix` (branche de #86, mergee) a supprimer.
 
+### Resultat de la reprise (2026-12-02, 19:55 UTC)
+
+1. Storage : job `test.forced-failure` (id `7fac927b-7bc7-4c08-a278-603625387b97`) passe FAILED en moins de 10 s. **Lignes de test NON nettoyees** (jobs_outbox, job_audit, event_queue de `ms-storage`) : ecriture prod refusee a l'agent par le classifieur. Post et social non testes pour la meme raison.
+2. Non prouvable : aucun `job_audit` dans les 24 dernieres heures sur les 6 bases (hors test). `jobs_outbox` vide partout. Dernier message de `stream:ranking:job:outbox:success` : 2026-11-19.
+3. Fait : 0 `No metadata for` / `Failed to process JOB_OUTBOX` sur 4 h dans les 6 post-processors.
+4. Fait : aucune cle `*job*outbox*-dlq` dans Redis. Groupes ranking et storage : `lag 0`, `pending 0`.
+5. Fait (branche `docs/trace-async-bug-c` de meta).
+6. Non fait : suppression du worktree refusee par le classifieur. Il ne contient qu'un `install-state.gz` modifie ; commande pour le Lead Dev ci-dessous.
+
+```bash
+git -C post-processors-runner worktree remove --force .worktrees/pp-job-stream-prefix && git -C post-processors-runner branch -D fix/job-status-stream-prefix
+```
+
 ## 5. Suivis non commences
 
 - **FAILED a chaque tentative** : `BaseWorker.recordAuditFailure` (npm-packages `workers`) ecrit `job_audit FAILED` a chaque tentative BullMQ (3 par defaut). Un retour FAILED peut partir vers le client pour la tentative 1 d'un job qui reussit ensuite. Decision a prendre : ne traiter que la derniere tentative.
