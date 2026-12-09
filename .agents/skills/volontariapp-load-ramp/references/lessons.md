@@ -26,9 +26,18 @@ sources:
   - id: src-3b2b636e
     resource: "https://github.com/Volontariapp/traffic-simulator/pull/12"
     title: "https://github.com/Volontariapp/traffic-simulator/pull/12"
+  - id: src-ba4f7b9a
+    resource: ms-post/src/migrations/domain/1776000000001-AddUniqueConstraintToPostTitle.ts
+    title: ms-post/src/migrations/domain/1776000000001-AddUniqueConstraintToPostTitle.ts
 ---
 
 # Leçons
+
+## 2026-12-09 - Aucun post de simulateur ou de rampe avec un titre technique
+
+- **Type :** rule
+- **Leçon :** Victor interdit (2026-12-09) tout post dont le titre n'est pas celui d'un vrai benevole : pas de crochets, de code aleatoire (AB12, uuid), ni de mot comme charge ou fixture. posts.title est unique (UQ_posts_title de ms-post) : l'unicite vient de la date et de l'heure, avec repli sur 409, jamais d'un code. Le garde-fou est src/templates/post-conformity.ts de traffic-simulator, passe par ApiClient.createPost et post-cycle.[^src-ba4f7b9a]
+- **Consigné par :** Victor
 
 ## 2026-11-10 - async-recorder : un redis-cli par cle prend 23 s par releve
 
@@ -96,3 +105,4 @@ sources:
 [^src-84d4712d]: https://github.com/Volontariapp/docs/pull/19
 [^src-bd24daba]: .agents/skills/volontariapp-load-ramp/scripts/async-recorder.sh
 [^src-3b2b636e]: https://github.com/Volontariapp/traffic-simulator/pull/12
+[^src-ba4f7b9a]: ms-post/src/migrations/domain/1776000000001-AddUniqueConstraintToPostTitle.ts
