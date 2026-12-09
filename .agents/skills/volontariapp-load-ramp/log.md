@@ -1,5 +1,9 @@
 # Historique
 
+## 2026-12-09
+
+- **Leçon** - Aucun post de simulateur ou de rampe avec un titre technique (rule) (Victor)
+
 ## 2026-11-10
 
 - **Vérification** - async-recorder.sh en un seul EVAL_RO par releve, cadence de 10 s tenue (claude-code/agent)
